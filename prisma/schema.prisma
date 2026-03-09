@@ -1,8 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Scalable User Model for SaaS Backend
+// Designed for multi-tenancy, auth, roles, AI tracking, and subscriptions
 
 generator client {
   provider = "prisma-client-js"
@@ -12,19 +9,128 @@ datasource db {
   provider = "postgresql"
 }
 
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  OWNER     // Full access, billing, can delete tenant
+  ADMIN    // Manage users, settings
+  MEMBER   // Standard user
+  VIEWER   // Read-only access
+}
+
+enum AuthProvider {
+  EMAIL    // Password-based
+  GOOGLE   // OAuth
+  GITHUB   // OAuth
+}
+
+enum SubscriptionTier {
+  FREE     // Limited features
+  PRO      // Full features
+  ENTERPRISE // Custom
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  TRIALING
+}
+
+// ============================================
+// MODELS
+// ============================================
 
 model Tenant {
-  id        String   @id @default(uuid())
-  name      String
-  users     User[]
-  createdAt DateTime @default(now())
+  id               String   @id @default(uuid())
+  name             String
+  slug             String   @unique // For custom domains, URLs
+  logoUrl          String?
+  
+  // Subscription (future)
+  subscriptionTier    SubscriptionTier   @default(FREE)
+  subscriptionStatus  SubscriptionStatus @default(ACTIVE)
+  stripeCustomerId    String?
+  
+  // AI Tracking
+  aiCreditsUsed   Int      @default(0)
+  aiCreditsLimit Int      @default(1000)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  users           User[]
+  
+  @@map("tenants")
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  createdAt DateTime @default(now())
+  // ---------- Core Identity ----------
+  id              String    @id @default(uuid())
+  email           String    @unique // Globally unique, for password resets, notifications
+  password        String?   // Nullable for OAuth users (e.g., Google login)
+  
+  // ---------- Profile ----------
+  name            String?   // Optional, for display in UI
+  avatarUrl       String?   // Profile picture
+  locale          String    @default("en") // For i18n
+  timezone        String    @default("UTC")
+  
+  // ---------- Authentication ----------
+  authProvider    AuthProvider @default(EMAIL)
+  emailVerified   DateTime?    // When user confirmed email
+  lastLoginAt     DateTime?    // Security: detect suspicious activity
+  
+  // ---------- Authorization ----------
+  role            UserRole   @default(MEMBER)
+  isActive        Boolean    @default(true) // Soft lock: disable without deleting
+  
+  // ---------- Soft Delete ----------
+  deletedAt       DateTime?  // Null = active, set = soft deleted
+  deletedBy       String?    // Who deleted this user (for audit)
+  
+  // ---------- Multi-tenancy ----------
+  tenantId        String
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // ---------- JWT Refresh Tokens ----------
+  // Store refresh tokens for session management
+  refreshTokens   RefreshToken[]
+  
+  // ---------- Timestamps ----------
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  // ---------- AI Usage Tracking ----------
+  // Per-user AI credits (in addition to tenant-level)
+  aiCreditsUsed   Int       @default(0)
+  
+  // ---------- Subscription ----------
+  // Per-user subscription override (for enterprise: assign specific tier)
+  subscriptionTier    SubscriptionTier? // Nullable = inherit from tenant
+  
+  // ---------- Indexes ----------
+  @@index([tenantId])
+  @@index([email, tenantId])           // Common query: find user by email within tenant
+  @@index([deletedAt])                  // Filter out deleted users in queries
+  @@unique([tenantId, email])           // Prevent duplicate emails per tenant
+  @@map("users")
+}
+
+// Separate table for refresh tokens (scales better than JSON column)
+model RefreshToken {
+  id          String   @id @default(uuid())
+  token       String   @unique // Hashed token
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  revokedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([expiresAt]) // Cleanup queries
+  @@map("refresh_tokens")
 }

@@ -2,44 +2,35 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import prisma from "./utils/prisma";
-//import { PrismaClient } from "@prisma/client";
+import userRoutes from "./modules/user/user.routes";
+import { errorHandler } from "./middleware/errorHandler";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// ---- Global Middleware ----
 app.use(cors());
 app.use(express.json());
 
-//const prisma = new PrismaClient();
-
-app.get("/health", (req, res) => {
+// ---- Health Check ----
+app.get("/health", (_req, res) => {
     res.status(200).json({
         status: "ok",
-        message: "SmartBiz Backend is running"
-    })
-
+        message: "SmartBiz Backend is running 🚀",
+    });
 });
 
+// ---- Module Routes ----
+app.use("/api/users", userRoutes);
+// app.use("/api/auth", authRoutes);       // Future
+// app.use("/api/tenants", tenantRoutes);   // Future
+// app.use("/api/invoices", invoiceRoutes); // Future
 
-app.get("/prisma", async (req, res) => {
-    try {
-        await prisma.$connect();
-
-        res.status(200).json({
-            status: "OK",
-            database: "Connected ✅",
-            message: "SmartBiz backend is running 🚀",
-        });
-    } catch (error) {
-        res.status(500).json({
-            status: "ERROR",
-            database: "Not connected ❌",
-        });
-    }
-});
+// ---- Global Error Handler (MUST be last) ----
+app.use(errorHandler);
 
 app.listen(PORT, () => {
-    console.log(`smartBiz Backend is running on port ${PORT}`);
+    console.log(`SmartBiz Backend is running on port ${PORT}`);
 });
