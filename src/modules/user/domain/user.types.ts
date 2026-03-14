@@ -65,11 +65,14 @@ export interface IUserRepository {
     findByIdWithPassword(id: string): Promise<UserWithPassword | null>;
     findByEmail(email: string): Promise<UserWithPassword | null>;
     findByEmailInTenant(email: string, tenantId: string): Promise<UserResponse | null>;
-    findAll(tenantId: string, options?: {
-        includeDeleted?: boolean;
-        limit?: number;
-        offset?: number;
-    }): Promise<UserResponse[]>;
+    findAll(
+        tenantId: string,
+        options?: {
+            includeDeleted?: boolean;
+            limit?: number;
+            offset?: number;
+        }
+    ): Promise<UserResponse[]>;
     count(tenantId: string, includeDeleted?: boolean): Promise<number>;
     create(data: CreateUserData): Promise<UserResponse>;
     update(id: string, data: UpdateUserData): Promise<UserResponse>;
@@ -103,3 +106,4 @@ export interface UpdateUserData {
     isActive?: boolean;
     subscriptionTier?: SubscriptionTier;
 }
+

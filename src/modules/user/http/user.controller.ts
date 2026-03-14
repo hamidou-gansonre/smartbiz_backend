@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import type { UserService } from "./user.service";
-import type { CreateUserDTO, UpdateUserDTO } from "./user.types";
+import type { UserService } from "../use-cases/UserService";
+import type { CreateUserDTO, UpdateUserDTO } from "../domain/user.types";
 
 interface AuthenticatedRequest extends Request {
     user?: {
@@ -118,3 +118,4 @@ export class UserController {
         }
     };
 }
+

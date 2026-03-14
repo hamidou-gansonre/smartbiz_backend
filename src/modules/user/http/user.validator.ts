@@ -106,3 +106,4 @@ export type PaginationQuery = z.infer<typeof paginationSchema>["query"];
 export type SoftDeleteInput = z.infer<typeof softDeleteSchema>["body"];
 export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>["body"];
 export type ConsumeAICreditsInput = z.infer<typeof consumeAICreditsSchema>["body"];
+

@@ -4,10 +4,10 @@ import type {
     CreateUserDTO,
     UpdateUserDTO,
     UserResponse,
-} from "./user.types";
-import { ConflictError } from "../../errors/ConflictError";
-import { NotFoundError } from "../../errors/NotFoundError";
-import { ForbiddenError } from "../../errors/ForbiddenError";
+} from "../domain/user.types";
+import { ConflictError } from "../../../shared/errors/ConflictError";
+import { NotFoundError } from "../../../shared/errors/NotFoundError";
+import { ForbiddenError } from "../../../shared/errors/ForbiddenError";
 
 const SALT_ROUNDS = 12;
 
@@ -215,3 +215,4 @@ export class UserService {
         return bcrypt.compare(password, user.password);
     }
 }
+

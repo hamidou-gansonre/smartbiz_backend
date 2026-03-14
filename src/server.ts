@@ -2,7 +2,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import userRoutes from "./modules/user/user.routes";
+import userRoutes from "./modules/user/http/user.routes";
 import { errorHandler } from "./middleware/errorHandler";
 
 dotenv.config();

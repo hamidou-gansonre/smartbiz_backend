@@ -1,12 +1,12 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../../utils/prisma";
+import prisma from "../../../shared/utils/prisma";
 import type {
     IUserRepository,
     UserResponse,
     UserWithPassword,
     CreateUserData,
     UpdateUserData,
-} from "./user.types";
+} from "../domain/user.types";
 
 const userResponseSelect = {
     id: true,
@@ -29,7 +29,7 @@ const userResponseSelect = {
     updatedAt: true,
 } as const;
 
-export class UserRepository implements IUserRepository {
+export class PrismaUserRepository implements IUserRepository {
     async findById(id: string): Promise<UserResponse | null> {
         const user = await prisma.user.findUnique({
             where: { id },
@@ -230,3 +230,4 @@ export class UserRepository implements IUserRepository {
         });
     }
 }
+
